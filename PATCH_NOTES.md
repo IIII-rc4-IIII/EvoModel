@@ -15,6 +15,7 @@ Release notes for the **2013 Lancer 3D Showcase & Calder Park Time-Attack** educ
   * Updated dev dependencies (`vitest`) with zero known audit vulnerabilities.
 * **Open-Source Documentation & Config Templates**
   * Added `README.md`, `SECURITY.md`, MIT `LICENSE`, and environment/Firebase config templates for clean public setup.
+  * Expanded `README.md` with the hobbyist AI learning story and four showcase screenshots in `docs/screenshots/`.
 
 ---
 
