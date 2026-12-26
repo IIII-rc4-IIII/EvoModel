@@ -1,0 +1,125 @@
+# 2013 Mitsubishi Lancer CJ Activ/VR — Sculpted 16" 5-Spoke OEM Alloys, 205/60R16 Treaded Tires & Vented Disc Brakes
+# Modeled directly after ref_ext_04_exterior_audit & user reference photos:
+#  - 205/60R16 radial tires with 3 circumferential rain grooves & rounded sidewall shoulders
+#  - Concave 5-spoke OEM Mitsubishi silver alloy rims with broad tapered faceted spokes, stepped outer flange,
+#    recessed 5-lug center bowl, raised Mitsubishi center cap & 5 chrome lug nuts
+#  - Vented 294 mm front / 262 mm rear brake discs + sculpted twin-piston sliding hydraulic calipers
+#  - Exact hub pivots ((ax, +/-0.765, 0.326)) preserved for real-time wheel spin & front steering!
+
+smooth(40)
+
+ax_f = 1.335
+ax_r = -1.300
+track_half = 0.765
+tire_r = 0.326
+rim_r = 0.203
+
+# --- 1. 205/60R16 Radial Tire with 3 Circumferential Tread Grooves ---
+_tire_prof = [
+  (rim_r - 0.008, -0.092),
+  (rim_r + 0.024, -0.104),
+  (tire_r - 0.026, -0.105),
+  (tire_r - 0.006, -0.088),
+  (tire_r,         -0.066),
+  (tire_r,         -0.041),
+  (tire_r - 0.005, -0.038),
+  (tire_r - 0.005, -0.031),
+  (tire_r,         -0.028),
+  (tire_r,         -0.005),
+  (tire_r - 0.005, -0.002),
+  (tire_r - 0.005,  0.002),
+  (tire_r,          0.005),
+  (tire_r,          0.028),
+  (tire_r - 0.005,  0.031),
+  (tire_r - 0.005,  0.038),
+  (tire_r,          0.041),
+  (tire_r,          0.066),
+  (tire_r - 0.006,  0.088),
+  (tire_r - 0.026,  0.105),
+  (rim_r + 0.024,   0.104),
+  (rim_r - 0.008,   0.092),
+  (rim_r - 0.008,  -0.092)
+]
+_tire_proto = revolve(_tire_prof, segs=48)
+  | rot(90, 0, 0)
+  | mat("tire_rubber", color=(0.055, 0.058, 0.064), roughness=0.76)
+
+# --- 2. Sculpted Concave 16" 5-Spoke OEM Mitsubishi Silver Alloy Rim ---
+# Stepped outer rim barrel + outer lip flange + recessed center bowl + raised center cap
+_rim_barrel = pipe(rim_r, rim_r - 0.016, 0.186, segs=48) | rot(90, 0, 0)
+_rim_step   = pipe(rim_r - 0.012, rim_r - 0.024, 0.026, segs=48) | rot(90, 0, 0) | move(0, 0.078, 0)
+_rim_lip_outer = torus(rim_r - 0.007, 0.010, segs=48, rings=12) | rot(90, 0, 0) | move(0, 0.088, 0)
+_rim_hub_bowl = cyl(0.068, 0.056, segs=30, axis=y, at=(0, 0.038, 0))
+  | cut(cyl(0.054, 0.032, segs=30, axis=y, at=(0, 0.064, 0)))
+_rim_center_cap = cyl(0.029, 0.022, segs=24, axis=y, at=(0, 0.062, 0))
+
+# Broad tapered concave 5-spoke profile with sculpted central ridge (dishing outward from Y=0.058 at hub to Y=0.078 at rim!)
+# Note: in loft([(z_radial, [(x_width, y_outward), ...])]), z is radial from hub (0.048) to rim barrel (0.192)!
+_spoke_unit = loft([
+  (0.046, [(-0.029, -0.018), (0.029, -0.018), (0.026, 0.006), (0.000, 0.011), (-0.026, 0.006)]),
+  (0.118, [(-0.026, -0.008), (0.026, -0.008), (0.022, 0.017), (0.000, 0.022), (-0.022, 0.017)]),
+  (0.190, [(-0.022,  0.000), (0.022,  0.000), (0.019, 0.024), (0.000, 0.027), (-0.019, 0.024)])
+], segs=12) | move(0, 0.058, 0)
+
+_spokes_5 = union([_spoke_unit | rot(0, i * 72, 0) for i in range(5)])
+
+# 5 recessed chrome hex lug nuts nestled inside the center bowl + rim valve stem
+_lugs_5 = union([
+  cyl(0.0085, 0.026, segs=6, axis=y, at=(0.042 * cos(2 * pi * (i + 0.5) / 5), 0.060, 0.042 * sin(2 * pi * (i + 0.5) / 5)))
+  for i in range(5)
+])
+
+_rim_left_proto = union([_rim_barrel, _rim_step, _rim_lip_outer, _rim_hub_bowl, _rim_center_cap, _spokes_5])
+  | mat("alloy_silver", color=(0.79, 0.82, 0.86), metallic=0.88, roughness=0.20)
+
+_lugs_left_proto = _lugs_5
+  | mat("chrome", color=(0.94, 0.96, 0.99), metallic=0.98, roughness=0.08)
+
+_rim_right_proto  = _rim_left_proto  | rot(0, 0, 180)
+_lugs_right_proto = _lugs_left_proto | rot(0, 0, 180)
+
+# --- 3. Export All 4 Complete Wheels with Exact Hub Pivots ---
+wheel_fl_tire = _tire_proto       | move(ax_f,  track_half, tire_r) | group("wheels/fl") | pivot((ax_f,  track_half, tire_r))
+wheel_fl_rim  = _rim_left_proto   | move(ax_f,  track_half, tire_r) | group("wheels/fl") | pivot((ax_f,  track_half, tire_r))
+wheel_fl_lugs = _lugs_left_proto  | move(ax_f,  track_half, tire_r) | group("wheels/fl") | pivot((ax_f,  track_half, tire_r))
+
+wheel_fr_tire = _tire_proto       | move(ax_f, -track_half, tire_r) | group("wheels/fr") | pivot((ax_f, -track_half, tire_r))
+wheel_fr_rim  = _rim_right_proto  | move(ax_f, -track_half, tire_r) | group("wheels/fr") | pivot((ax_f, -track_half, tire_r))
+wheel_fr_lugs = _lugs_right_proto | move(ax_f, -track_half, tire_r) | group("wheels/fr") | pivot((ax_f, -track_half, tire_r))
+
+wheel_rl_tire = _tire_proto       | move(ax_r,  track_half, tire_r) | group("wheels/rl") | pivot((ax_r,  track_half, tire_r))
+wheel_rl_rim  = _rim_left_proto   | move(ax_r,  track_half, tire_r) | group("wheels/rl") | pivot((ax_r,  track_half, tire_r))
+wheel_rl_lugs = _lugs_left_proto  | move(ax_r,  track_half, tire_r) | group("wheels/rl") | pivot((ax_r,  track_half, tire_r))
+
+wheel_rr_tire = _tire_proto       | move(ax_r, -track_half, tire_r) | group("wheels/rr") | pivot((ax_r, -track_half, tire_r))
+wheel_rr_rim  = _rim_right_proto  | move(ax_r, -track_half, tire_r) | group("wheels/rr") | pivot((ax_r, -track_half, tire_r))
+wheel_rr_lugs = _lugs_right_proto | move(ax_r, -track_half, tire_r) | group("wheels/rr") | pivot((ax_r, -track_half, tire_r))
+
+# --- 4. Vented Brake Disc Rotors (Front 294 mm, Rear 262 mm — Twin Friction Discs + Center Bell Hat) ---
+def brake_rotor(ro, ri, thick) = union([
+  pipe(ro, ri, thick * 0.36, segs=40) | rot(90, 0, 0) | move(0,  thick * 0.32, 0),
+  pipe(ro, ri, thick * 0.36, segs=40) | rot(90, 0, 0) | move(0, -thick * 0.32, 0),
+  pipe(ro - 0.006, ri, thick * 0.36, segs=24) | rot(90, 0, 0),
+  cyl(ri + 0.014, thick + 0.026, segs=30, axis=y)
+]) | mat("brake_steel", color=(0.66, 0.69, 0.74), metallic=0.92, roughness=0.26)
+
+_rotor_f = brake_rotor(0.147, 0.070, 0.026)
+_rotor_r = brake_rotor(0.131, 0.065, 0.018)
+
+rotor_fl = _rotor_f | move(ax_f,  0.695, tire_r) | group("brakes/rotor_fl") | pivot((ax_f,  track_half, tire_r))
+rotor_fr = _rotor_f | move(ax_f, -0.695, tire_r) | group("brakes/rotor_fr") | pivot((ax_f, -track_half, tire_r))
+rotor_rl = _rotor_r | move(ax_r,  0.695, tire_r) | group("brakes/rotor_rl") | pivot((ax_r,  track_half, tire_r))
+rotor_rr = _rotor_r | move(ax_r, -0.695, tire_r) | group("brakes/rotor_rr") | pivot((ax_r, -track_half, tire_r))
+
+# --- 5. Sculpted Sliding Hydraulic Brake Calipers with Piston Bosses & Bridge Ribs ---
+def caliper_body(r_offset, side_x) = union([
+  box(0.080, 0.072, 0.142, at=(side_x * r_offset, 0, 0.016)) | bevel(all, 0.014, segs=2),
+  cyl(0.024, 0.082, segs=18, axis=y, at=(side_x * (r_offset + 0.008), 0,  0.044)),
+  cyl(0.024, 0.082, segs=18, axis=y, at=(side_x * (r_offset + 0.008), 0, -0.012)),
+  box(0.048, 0.084, 0.024, at=(side_x * (r_offset + 0.018), 0, 0.016)) | bevel(all, 0.005, segs=1)
+]) | mat("caliper_metal", color=(0.54, 0.58, 0.64), metallic=0.84, roughness=0.30)
+
+caliper_fl = caliper_body(0.118, -1) | move(ax_f,  0.695, tire_r) | group("brakes/caliper_fl") | pivot((ax_f,  0.695, tire_r))
+caliper_fr = caliper_body(0.118, -1) | move(ax_f, -0.695, tire_r) | group("brakes/caliper_fr") | pivot((ax_f, -0.695, tire_r))
+caliper_rl = caliper_body(0.104,  1) | move(ax_r,  0.695, tire_r) | group("brakes/caliper_rl") | pivot((ax_r,  0.695, tire_r))
+caliper_rr = caliper_body(0.104,  1) | move(ax_r, -0.695, tire_r) | group("brakes/caliper_rr") | pivot((ax_r, -0.695, tire_r))

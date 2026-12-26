@@ -1,0 +1,375 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#090b10" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <title>2013 Mitsubishi Lancer CJ Activ/VR — Interactive 3D Showcase</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpolygon points='32,4 56,18 56,46 32,60 8,46 8,18' fill='none' stroke='%232979ff' stroke-width='6' stroke-linejoin='round'/%3E%3Cpolygon points='32,18 46,42 38,42 32,30 26,42 18,42' fill='%232979ff'/%3E%3C/svg%3E" />
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="viewport" aria-label="Interactive 3D 2013 Mitsubishi Lancer Showroom"></canvas>
+
+      <!-- Loading curtain -->
+      <div id="loading-overlay" role="status" aria-live="polite">
+        <div class="loading-card">
+          <div class="loading-emblem" aria-hidden="true">
+            <svg viewBox="0 0 64 64" width="44" height="44">
+              <polygon points="32,4 56,18 56,46 32,60 8,46 8,18" fill="none" stroke="currentColor" stroke-width="5.5" stroke-linejoin="round" />
+              <polygon points="32,18 46,42 38,42 32,30 26,42 18,42" fill="currentColor" />
+            </svg>
+          </div>
+          <h1>2013 MITSUBISHI LANCER <span class="badge-trim">CJ ACTIV / VR</span></h1>
+          <p id="loading-status">Loading precision CAD assemblies…</p>
+          <div class="loading-bar-track">
+            <div id="loading-bar-fill" class="loading-bar-fill"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Top-left title watermark (safe-area padded for iPhone Dynamic Island) -->
+      <header class="brand-header">
+        <div class="brand-title-row">
+          <svg class="brand-emblem" viewBox="0 0 64 64" width="22" height="22" aria-hidden="true">
+            <polygon points="32,4 56,18 56,46 32,60 8,46 8,18" fill="none" stroke="currentColor" stroke-width="6" stroke-linejoin="round" />
+            <polygon points="32,18 46,42 38,42 32,30 26,42 18,42" fill="currentColor" />
+          </svg>
+          <div class="brand-text">
+            <div class="brand-name">MITSUBISHI LANCER <span class="brand-year">2013 CJ</span></div>
+            <div class="brand-sub" id="mode-subtitle">Lightning Blue D06 · Dark Luxury Showroom</div>
+          </div>
+        </div>
+        <button
+          type="button"
+          id="showroom-scores-pill"
+          class="showroom-scores-pill"
+          aria-label="Open Calder Park high scores and lap history"
+        >
+          <span class="scores-pill-icon" aria-hidden="true">🏆</span>
+          <span id="showroom-scores-label" class="scores-pill-label">Calder Scores</span>
+          <span class="scores-pill-chevron" aria-hidden="true">›</span>
+        </button>
+      </header>
+
+      <!-- 3D Projected Callout Pin Layer -->
+      <div id="pins-layer" aria-label="Mechanical component callouts"></div>
+
+      <!-- Selected Component Spec Card -->
+      <aside id="spec-card" class="spec-card" hidden aria-live="polite">
+        <div class="spec-card-header">
+          <span id="spec-card-tag" class="spec-tag">POWERTRAIN</span>
+          <button type="button" id="spec-card-close" class="icon-btn" aria-label="Close component specification">✕</button>
+        </div>
+        <h2 id="spec-card-title">4B11 2.0L MIVEC I4</h2>
+        <p id="spec-card-desc"></p>
+        <dl id="spec-card-metrics" class="spec-metrics"></dl>
+      </aside>
+
+      <!-- Calder Park Top-Center Race Timing Bar (visible in Calder Race mode) -->
+      <section id="race-timing-hud" class="race-timing-hud" hidden aria-label="Calder Park lap timing">
+        <div class="race-timer-group">
+          <div class="race-stat">
+            <span class="race-stat-label">LAP <strong id="race-lap-num">1</strong></span>
+            <span id="race-lap-time" class="race-time-main">00:00.00</span>
+          </div>
+          <button
+            type="button"
+            id="btn-race-best-scores"
+            class="race-stat race-stat-best race-best-btn"
+            aria-label="Open Calder Park high scores"
+            title="View Calder Park high scores"
+          >
+            <span class="race-stat-label">🏆 BEST</span>
+            <span id="race-best-time" class="race-time-best">--:--.--</span>
+          </button>
+        </div>
+        <div class="race-sectors" aria-label="Sector splits">
+          <span class="sector-pill" id="race-s1">S1 --.-s</span>
+          <span class="sector-pill" id="race-s2">S2 --.-s</span>
+          <span class="sector-pill" id="race-s3">S3 --.-s</span>
+        </div>
+        <div class="race-status-actions">
+          <span id="race-valid-pill" class="valid-pill is-clean">CLEAN LAP</span>
+          <button type="button" id="btn-race-reset" class="race-mini-btn" title="Reset car onto track (R)">Reset</button>
+          <button type="button" id="btn-race-restart" class="race-mini-btn" title="Restart from standing start grid">Grid</button>
+        </div>
+      </section>
+
+      <!-- Calder Park 5-Light Start Gantry Overlay -->
+      <div id="race-countdown-banner" class="race-countdown-banner" hidden aria-live="assertive">
+        <div class="gantry-lights-row" aria-hidden="true">
+          <span class="gantry-light" data-light="1"></span>
+          <span class="gantry-light" data-light="2"></span>
+          <span class="gantry-light" data-light="3"></span>
+          <span class="gantry-light" data-light="4"></span>
+          <span class="gantry-light" data-light="5"></span>
+        </div>
+        <div id="race-countdown-label" class="countdown-label">HOLD ON GRID</div>
+      </div>
+
+      <!-- Calder Park Live SVG Minimap (top-right in Calder Race mode) -->
+      <aside id="calder-minimap" class="calder-minimap" hidden aria-label="Calder Park National Circuit minimap">
+        <div class="minimap-header">
+          <span class="minimap-title">CALDER PARK</span>
+          <span id="minimap-turn-label" class="minimap-turn">NEXT T1</span>
+        </div>
+        <svg id="calder-minimap-svg" class="minimap-svg" viewBox="0 0 120 175" role="img" aria-label="Calder Park track map"></svg>
+      </aside>
+
+      <!-- Non-intrusive Lap / High Score Notification Toast -->
+      <div id="race-toast" class="race-toast" hidden role="status" aria-live="polite">
+        <span id="race-toast-text" class="race-toast-text"></span>
+        <button type="button" id="race-toast-action" class="race-toast-action" hidden>Scores ›</button>
+      </div>
+
+      <!-- Driving Telemetry HUD (visible in Endless Road & Calder Race modes) -->
+      <section id="driving-hud" class="driving-hud" hidden aria-label="Driving telemetry and controls">
+        <div class="speedo-cluster">
+          <div class="speed-readout">
+            <span id="hud-speed">90</span>
+            <span class="speed-unit">km/h</span>
+          </div>
+          <div class="gear-rpm-col">
+            <div class="gear-pill">GEAR <strong id="hud-gear">4</strong></div>
+            <div class="rpm-bar-track" aria-hidden="true">
+              <div id="hud-rpm-fill" class="rpm-bar-fill"></div>
+            </div>
+          </div>
+        </div>
+        <div id="cruise-control-row" class="cruise-control-row">
+          <label for="cruise-speed-slider">Cruise</label>
+          <input id="cruise-speed-slider" type="range" min="0" max="180" step="2" value="90" />
+          <span id="cruise-speed-val" class="mono-val">90</span>
+        </div>
+        <div id="drive-hints" class="drive-hints">
+          <kbd>W</kbd>/<kbd>S</kbd> Speed · <kbd>A</kbd>/<kbd>D</kbd> Steer · <kbd>L</kbd> Lights
+        </div>
+      </section>
+
+      <!-- Mobile Touch Driving Controls (thumb steering & gas/brake pedals in Highway & Race modes) -->
+      <div id="touch-drive-pads" class="touch-drive-pads" hidden aria-label="Touch driving controls">
+        <div class="touch-pad-group">
+          <button type="button" id="touch-left" class="touch-pad-btn" aria-label="Steer Left">◀</button>
+          <button type="button" id="touch-right" class="touch-pad-btn" aria-label="Steer Right">▶</button>
+        </div>
+        <div class="touch-pad-group">
+          <button type="button" id="btn-lights" class="touch-pad-btn touch-pad-lights" aria-pressed="true" aria-label="Toggle headlights" title="Toggle headlights (L)">
+            <span class="touch-lights-icon" aria-hidden="true">💡</span>
+            <span id="btn-lights-label" class="touch-lights-label">ON</span>
+          </button>
+          <button type="button" id="touch-brake" class="touch-pad-btn touch-pad-brake" aria-label="Brake">BRAKE</button>
+          <button type="button" id="touch-gas" class="touch-pad-btn touch-pad-gas" aria-label="Accelerate">GAS</button>
+        </div>
+      </div>
+
+      <!-- Collapsible Engineering Inspector (Right sidebar on desktop, bottom sheet on mobile/iPhone) -->
+      <aside id="inspector-drawer" class="inspector-drawer" aria-label="Engineering inspector controls">
+        <div class="drawer-handle" aria-hidden="true"></div>
+        <div class="drawer-header">
+          <h2>Engineering Inspector</h2>
+          <button type="button" id="inspector-close" class="icon-btn" aria-label="Collapse inspector">✕</button>
+        </div>
+
+        <div class="drawer-body">
+          <div class="drawer-section">
+            <div class="slider-header">
+              <label for="xray-slider">X-Ray Shell Transparency</label>
+              <span id="xray-val" class="mono-val">0%</span>
+            </div>
+            <input id="xray-slider" type="range" min="0" max="100" step="1" value="0" />
+          </div>
+
+          <div class="drawer-section">
+            <div class="slider-header">
+              <label for="explode-slider">Exploded Assembly View</label>
+              <span id="explode-val" class="mono-val">0%</span>
+            </div>
+            <input id="explode-slider" type="range" min="0" max="100" step="1" value="0" />
+          </div>
+
+          <div class="drawer-section">
+            <div class="section-label">Subsystem Layers</div>
+            <div class="layer-grid" id="layer-toggles">
+              <label class="toggle-chip"><input type="checkbox" data-layer="exterior" checked /><span>Exterior Body</span></label>
+              <label class="toggle-chip"><input type="checkbox" data-layer="engine" checked /><span>4B11 Engine</span></label>
+              <label class="toggle-chip"><input type="checkbox" data-layer="suspension" checked /><span>Suspension</span></label>
+              <label class="toggle-chip"><input type="checkbox" data-layer="brakes" checked /><span>Brakes &amp; Wheels</span></label>
+              <label class="toggle-chip"><input type="checkbox" data-layer="exhaust" checked /><span>Exhaust &amp; Fuel</span></label>
+              <label class="toggle-chip"><input type="checkbox" data-layer="interior" checked /><span>Chassis &amp; RHD</span></label>
+            </div>
+          </div>
+
+          <div class="drawer-section">
+            <div class="section-label">Camera Presets</div>
+            <div class="preset-grid" id="camera-presets">
+              <button type="button" class="preset-btn" data-cam="hero">Hero 3/4</button>
+              <button type="button" class="preset-btn" data-cam="rear">Rear 3/4</button>
+              <button type="button" class="preset-btn" data-cam="engine">Engine Bay</button>
+              <button type="button" class="preset-btn" data-cam="suspension">Suspension</button>
+              <button type="button" class="preset-btn" data-cam="side">Side Profile</button>
+              <button type="button" class="preset-btn" data-cam="top">Top Down</button>
+            </div>
+          </div>
+
+          <div class="drawer-section">
+            <div class="section-label">Showroom &amp; Customization</div>
+            <div class="inline-toggles">
+              <label class="switch-row">
+                <span>3D Info Pins</span>
+                <input id="pins-toggle" type="checkbox" checked />
+              </label>
+              <label class="switch-row">
+                <span>Turntable Spin</span>
+                <input id="turntable-toggle" type="checkbox" />
+              </label>
+            </div>
+            <div class="plate-input-row">
+              <label for="plate-input">License Plate</label>
+              <input id="plate-input" type="text" maxlength="8" value="LANCER" placeholder="LANCER" autocomplete="off" spellcheck="false" />
+            </div>
+          </div>
+
+          <div class="drawer-section">
+            <div class="section-label">Audio Mix</div>
+            <div class="slider-header">
+              <label for="music-volume-slider">Lyria Soundtrack</label>
+              <span id="music-volume-val" class="mono-val">45%</span>
+            </div>
+            <input id="music-volume-slider" type="range" min="0" max="100" step="1" value="45" />
+            <div class="slider-header" style="margin-top: 0.65rem;">
+              <label for="sfx-volume-slider">Engine &amp; Race SFX</label>
+              <span id="sfx-volume-val" class="mono-val">70%</span>
+            </div>
+            <input id="sfx-volume-slider" type="range" min="0" max="100" step="1" value="70" />
+          </div>
+        </div>
+      </aside>
+
+      <!-- Showroom Paint & Racing Stripe Selector (visible in Showroom; chosen style applies across all modes) -->
+      <section id="showroom-paint-bar" class="showroom-paint-bar" aria-label="Showroom paint and racing stripes">
+        <div class="showroom-bar-group">
+          <span class="paint-bar-heading" aria-hidden="true">Paint</span>
+          <div id="paint-swatch-group" class="paint-swatch-group" role="radiogroup" aria-label="Car paint colour"></div>
+        </div>
+        <span class="showroom-bar-divider" aria-hidden="true"></span>
+        <div class="showroom-bar-group">
+          <span class="paint-bar-heading" aria-hidden="true">Stripes</span>
+          <div id="stripe-swatch-group" class="stripe-swatch-group" role="radiogroup" aria-label="Racing stripe style"></div>
+        </div>
+      </section>
+
+      <!-- Native Modal Dialog: Custom Showroom Plate Prompt before saving high scores -->
+      <dialog id="plate-prompt-dialog" class="race-dialog" closedby="any" aria-labelledby="plate-prompt-title">
+        <div class="race-dialog-header">
+          <div>
+            <span class="dialog-kicker">CALDER PARK TIME TRIAL</span>
+            <h2 id="plate-prompt-title">Claim Your Track Plate</h2>
+          </div>
+          <button type="button" id="plate-prompt-close" class="icon-btn" aria-label="Close plate prompt">✕</button>
+        </div>
+        <p class="dialog-copy">Your high scores are posted under your Showroom number plate. Customize yours now or race as <strong>LANCER</strong>.</p>
+        <div class="vic-plate-preview" aria-live="polite">
+          <span class="vic-plate-state">VICTORIA</span>
+          <span id="plate-prompt-preview-text" class="vic-plate-chars">LANCER</span>
+        </div>
+        <form id="plate-prompt-form" class="plate-prompt-form">
+          <input id="plate-prompt-input" type="text" maxlength="8" placeholder="e.g. MELB 13" autocomplete="off" spellcheck="false" aria-label="Custom license plate" />
+          <div class="dialog-actions">
+            <button type="button" id="plate-prompt-skip" class="dialog-btn-secondary">Keep LANCER</button>
+            <button type="submit" class="dialog-btn-primary">Save &amp; Race</button>
+          </div>
+        </form>
+      </dialog>
+
+      <!-- Native Modal Dialog: Secure Firebase Calder Park Leaderboard & Personal Lap History -->
+      <dialog id="leaderboard-dialog" class="race-dialog leaderboard-dialog" closedby="any" aria-labelledby="leaderboard-title">
+        <div class="race-dialog-header">
+          <div>
+            <span class="dialog-kicker">NATIONAL CIRCUIT · 2.28 KM</span>
+            <h2 id="leaderboard-title">Calder Park · High Scores</h2>
+          </div>
+          <button type="button" id="leaderboard-close" class="icon-btn" aria-label="Close leaderboard">✕</button>
+        </div>
+
+        <div class="lb-tablist" role="tablist" aria-label="Calder Park score views">
+          <button type="button" id="lb-tab-top" class="lb-tab" role="tab" aria-selected="true" tabindex="0">
+            <span>Top Laps</span>
+          </button>
+          <button type="button" id="lb-tab-history" class="lb-tab" role="tab" aria-selected="false" tabindex="-1">
+            <span>My History</span>
+            <span id="lb-history-count" class="tab-count-badge" hidden>0</span>
+          </button>
+        </div>
+
+        <div id="lb-panel-top" class="lb-tabpanel" role="tabpanel" aria-labelledby="lb-tab-top">
+          <div class="lb-tabpanel-inner">
+            <div class="leaderboard-meta-bar">
+              <span id="leaderboard-source-pill" class="source-pill">🔒 Secured by Firebase</span>
+              <button type="button" id="leaderboard-refresh" class="race-mini-btn">Refresh</button>
+            </div>
+            <div id="leaderboard-self-summary" class="leaderboard-self-summary" hidden></div>
+            <div id="leaderboard-list" class="leaderboard-list" role="region" aria-label="Fastest laps ranking"></div>
+          </div>
+        </div>
+
+        <div id="lb-panel-history" class="lb-tabpanel" role="tabpanel" aria-labelledby="lb-tab-history" hidden>
+          <div class="lb-tabpanel-inner">
+            <div class="leaderboard-meta-bar">
+              <span id="history-summary-pill" class="source-pill">💾 Saved on this device</span>
+              <span id="history-pb-pill" class="history-pb-pill" hidden></span>
+            </div>
+            <div id="leaderboard-history-list" class="leaderboard-list" role="region" aria-label="Personal lap history"></div>
+          </div>
+        </div>
+
+        <div class="dialog-actions">
+          <button type="button" id="leaderboard-edit-plate" class="dialog-btn-secondary">Change Plate</button>
+          <button type="button" id="leaderboard-race-btn" class="dialog-btn-primary">Back to Track</button>
+        </div>
+      </dialog>
+
+      <!-- Bottom Primary Dock (safe-area aware, 44px+ touch targets on iPhone) -->
+      <nav class="primary-dock" aria-label="Primary showcase controls">
+        <button type="button" id="btn-drive" class="dock-btn dock-btn-primary" aria-pressed="false">
+          <span class="dock-icon" aria-hidden="true">🛣️</span>
+          <span class="dock-label" id="btn-drive-label">Drive Road</span>
+        </button>
+
+        <button type="button" id="btn-race" class="dock-btn dock-btn-race" aria-pressed="false">
+          <span class="dock-icon" aria-hidden="true">🏁</span>
+          <span class="dock-label" id="btn-race-label">Calder Race</span>
+        </button>
+
+        <button type="button" id="btn-tod" class="dock-btn" hidden aria-pressed="false">
+          <span class="dock-icon" id="btn-tod-icon" aria-hidden="true">🌅</span>
+          <span class="dock-label" id="btn-tod-label">Sunset</span>
+        </button>
+
+        <button type="button" id="btn-xray" class="dock-btn" aria-pressed="false">
+          <span class="dock-icon" aria-hidden="true">🔬</span>
+          <span class="dock-label">X-Ray</span>
+        </button>
+
+        <button type="button" id="btn-brick" class="dock-btn" aria-pressed="false">
+          <span class="dock-icon" aria-hidden="true">🧱</span>
+          <span class="dock-label">Bricks</span>
+        </button>
+
+        <button type="button" id="btn-audio" class="dock-btn" aria-pressed="true" title="Toggle sound (M)">
+          <span class="dock-icon" id="btn-audio-icon" aria-hidden="true">🔊</span>
+          <span class="dock-label" id="btn-audio-label">Sound</span>
+        </button>
+
+        <button type="button" id="btn-inspector" class="dock-btn" aria-pressed="true">
+          <span class="dock-icon" aria-hidden="true">⚙️</span>
+          <span class="dock-label">Inspect</span>
+        </button>
+      </nav>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

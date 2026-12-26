@@ -1,0 +1,26 @@
+{
+  "source": "gemini-app-lyria",
+  "tracks": {
+    "showroom": {
+      "title": "After Hours Showroom",
+      "filename": "showroom.mp3",
+      "mimeType": "audio/mpeg",
+      "durationSec": 78.5,
+      "bpm": 95
+    },
+    "highway": {
+      "title": "The Golden Mile",
+      "filename": "highway.mp3",
+      "mimeType": "audio/mpeg",
+      "durationSec": 98.0,
+      "bpm": 116
+    },
+    "calder_race": {
+      "title": "Full Throttle Grip",
+      "filename": "calder_race.mp3",
+      "mimeType": "audio/mpeg",
+      "durationSec": 104.0,
+      "bpm": 138
+    }
+  }
+}

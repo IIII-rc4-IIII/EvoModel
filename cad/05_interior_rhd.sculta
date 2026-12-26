@@ -1,0 +1,231 @@
+# 2013 Mitsubishi Lancer CJ Activ/VR — High-Precision Right-Hand Drive (RHD) Cabin Interior
+# Modeled directly after ref_int_03_cabin_rhd:
+#  - Contoured dark carpeted floor tub, transmission tunnel, rear parcel shelf & 4 sculpted inner door cards
+#    (completely lining the inside of the cabin so zero blue paint ever shows through the windows!)
+#  - Sweeping CJ Lancer two-tier dashboard with silver-titanium accent spear, twin deep-hooded RHD gauge pods,
+#    glowing white/red dials, recessed touchscreen head unit, 4 air vents & 3 chrome-ringed climate dials
+#  - 3-spoke multifunction RHD steering wheel with silver spoke control pods, hex hub badge, stalks & 3 pedals
+#  - Center console with pleated shift boot, 5-speed knob, handbrake, dual cupholders & padded armrest
+#  - Ergonomic deeply bolstered sport-cloth front bucket seats & 60/40 rear bench with 3 contoured headrests
+
+smooth(34)
+
+# --- 1. Dark Carpeted Cabin Floor Tub, Transmission Tunnel, Rear Parcel Shelf & Bulkhead ---
+_carpet_floor = extrude2d([
+  (-1.36, -0.55),
+  (-1.04, -0.66),
+  ( 0.58, -0.67),
+  ( 0.82, -0.57),
+  ( 0.82,  0.57),
+  ( 0.58,  0.67),
+  (-1.04,  0.66),
+  (-1.36,  0.55)
+], 0.240, 0.268)
+
+_trans_tunnel = box(1.92, 0.23, 0.11, at=(-0.10, 0, 0.30)) | bevel(top_rim, 0.035, segs=3)
+_rear_riser   = box(0.52, 1.30, 0.14, at=(-0.92, 0, 0.33)) | bevel(top_rim, 0.024, segs=2)
+_rear_bulkhead = box(0.10, 1.32, 0.62) | rot(0, -18, 0) | move(-1.22, 0, 0.66)
+_parcel_shelf = extrude2d([
+  (-1.60, -0.58),
+  (-1.14, -0.68),
+  (-1.14,  0.68),
+  (-1.60,  0.58)
+], 0.968, 0.998)
+
+cabin_carpet_tub = union([_carpet_floor, _trans_tunnel, _rear_riser, _rear_bulkhead, _parcel_shelf])
+  | mat("cabin_carpet", color=(0.075, 0.080, 0.092), roughness=0.92)
+  | group("interior/cabin_tub")
+  | pivot((-0.20, 0, 0.32))
+
+# --- 2. Sculpted Inner Door Cards (Front & Rear, Left & Right — strictly inside outer skin, Zero Blue Bleed!) ---
+def door_card_side(side_sign) = union([
+  # Contoured main inner door liner sitting cleanly at |Y| = 0.675..0.720 (strictly inside outer 0.818 m doors!)
+  loft([
+    (0.260, [(-1.10, side_sign * 0.675), (0.68, side_sign * 0.680), (0.68, side_sign * 0.718), (-1.10, side_sign * 0.714)]),
+    (0.600, [(-1.12, side_sign * 0.685), (0.70, side_sign * 0.690), (0.70, side_sign * 0.728), (-1.12, side_sign * 0.724)]),
+    (0.945, [(-1.08, side_sign * 0.678), (0.66, side_sign * 0.682), (0.66, side_sign * 0.720), (-1.08, side_sign * 0.716)])
+  ]),
+  # Sculpted front & rear padded door armrests
+  box(0.52, 0.068, 0.056) | bevel(all, 0.015, segs=2) | move( 0.20, side_sign * 0.658, 0.645),
+  box(0.46, 0.065, 0.054) | bevel(all, 0.014, segs=2) | move(-0.56, side_sign * 0.654, 0.665),
+  # Circular lower front & rear door woofer speaker grilles!
+  cyl(0.082, 0.022, segs=24, axis=y, at=( 0.46, side_sign * 0.674, 0.405)),
+  cyl(0.072, 0.022, segs=24, axis=y, at=(-0.34, side_sign * 0.670, 0.415))
+])
+
+door_cards = union([door_card_side(1), door_card_side(-1)])
+  | mat("door_card_charcoal", color=(0.155, 0.165, 0.185), roughness=0.70)
+  | group("interior/cabin_tub")
+  | pivot((-0.20, 0, 0.60))
+
+# Brushed Silver-Titanium Front Door Trim Spears + Chrome Inner Door Latches (matching ref_int_03!)
+door_silver_trim = union([
+  box(0.58, 0.018, 0.024) | bevel(all, 0.004, segs=1) | move( 0.25,  0.672, 0.815),
+  box(0.58, 0.018, 0.024) | bevel(all, 0.004, segs=1) | move( 0.25, -0.672, 0.815),
+  box(0.075, 0.024, 0.026) | bevel(all, 0.005, segs=1) | move( 0.06,  0.668, 0.815),
+  box(0.075, 0.024, 0.026) | bevel(all, 0.005, segs=1) | move( 0.06, -0.668, 0.815),
+  box(0.075, 0.024, 0.026) | bevel(all, 0.005, segs=1) | move(-0.68,  0.666, 0.835),
+  box(0.075, 0.024, 0.026) | bevel(all, 0.005, segs=1) | move(-0.68, -0.666, 0.835)
+]) | mat("door_card_silver", color=(0.74, 0.77, 0.82), metallic=0.80, roughness=0.24)
+  | group("interior/cabin_tub")
+  | pivot((-0.10, 0, 0.82))
+
+# --- 3. Sculpted Sweeping CJ Lancer Dashboard Shell, Twin-Hooded RHD Gauge Binnacle & Center Stack ---
+# Sleek automotive dashboard cowl shell meeting the forward-raked windshield cowl cleanly (X = 0.38..0.98, Z = 0.74..0.945!)
+_dash_prof_outer = [(0.42, 0.75), (0.58, 0.76), (0.96, 0.895), (0.96, 0.935), (0.50, 0.932), (0.40, 0.82)]
+_dash_prof_mid   = [(0.39, 0.74), (0.56, 0.75), (0.98, 0.900), (0.98, 0.945), (0.48, 0.942), (0.37, 0.81)]
+_dash_body = loft([
+  (-0.70, _dash_prof_outer),
+  (-0.24, _dash_prof_mid),
+  ( 0.24, _dash_prof_mid),
+  ( 0.70, _dash_prof_outer)
+], segs=16) | rot(90, 0, 0)
+
+# Twin Deep-Hooded Circular RHD Instrument Gauge Binnacle (Y = -0.35!)
+_binnacle_arch = cyl(0.155, 0.22, segs=28, axis=x, at=(0.50, -0.35, 0.885))
+  | intersect(box(0.24, 0.34, 0.16, at=(0.50, -0.35, 0.935)))
+_pod_tach  = pipe(0.056, 0.046, 0.09, segs=24) | rot(0, 90, 0) | move(0.43, -0.285, 0.862)
+_pod_speed = pipe(0.056, 0.046, 0.09, segs=24) | rot(0, 90, 0) | move(0.43, -0.415, 0.862)
+
+# Center Stack Housing + Console Tunnel + Dual Recessed Cupholders + Padded Armrest Box
+_center_waterfall = box(0.22, 0.30, 0.38) | bevel(all, 0.022, segs=2) | rot(0, -14, 0) | move(0.45, 0, 0.68)
+_console_base = box(0.96, 0.22, 0.16, at=(-0.02, 0, 0.39)) | bevel(top_rim, 0.022, segs=2)
+  | cut([
+      cyl(0.038, 0.09, segs=20, at=(-0.06, -0.045, 0.46)),
+      cyl(0.038, 0.09, segs=20, at=(-0.15, -0.045, 0.46))
+    ])
+_armrest_lid = box(0.32, 0.21, 0.10, at=(-0.36, 0, 0.51)) | bevel(all, 0.026, segs=2)
+
+# 4 Louvered Air Vents
+_vents = union([
+  box(0.03, 0.075, 0.058, at=(0.39, -0.57, 0.825)),
+  box(0.03, 0.062, 0.065, at=(0.372, -0.115, 0.815)),
+  box(0.03, 0.062, 0.065, at=(0.372,  0.115, 0.815)),
+  box(0.03, 0.075, 0.058, at=(0.39,  0.57, 0.825))
+])
+
+dashboard = union([_dash_body, _binnacle_arch, _pod_tach, _pod_speed, _center_waterfall, _console_base, _armrest_lid, _vents])
+  | mat("interior_dash", color=(0.155, 0.165, 0.185), roughness=0.66)
+  | group("interior/dashboard")
+  | pivot((0.38, 0, 0.68))
+
+# Glowing Instrument Gauge Dials + Recessed Touchscreen Infotainment Display
+dash_screens = union([
+  cyl(0.045, 0.012, segs=24, axis=x, at=(0.445, -0.285, 0.862)),
+  cyl(0.045, 0.012, segs=24, axis=x, at=(0.445, -0.415, 0.862)),
+  box(0.012, 0.036, 0.048, at=(0.448, -0.350, 0.862)),
+  box(0.018, 0.155, 0.095) | rot(0, -14, 0) | move(0.365, 0, 0.805)
+]) | mat("gauge_screen", color=(0.12, 0.16, 0.24), roughness=0.14, emissive=(0.35, 0.55, 0.95), emissive_strength=0.65)
+  | group("interior/dashboard")
+  | pivot((0.40, -0.18, 0.83))
+
+# Signature Sweeping Brushed Silver-Titanium CJ Lancer Dash Spear + 3 Chrome Climate Dials + Shifter + Handbrake
+_silver_spear_l = box(0.032, 0.62, 0.030) | bevel(all, 0.005, segs=1) | move(0.376,  0.33, 0.768)
+_silver_spear_r = box(0.032, 0.14, 0.030) | bevel(all, 0.005, segs=1) | move(0.388, -0.57, 0.768)
+_climate_rings = [
+  pipe(0.024, 0.018, 0.022, segs=20) | rot(0, 76, 0) | move(0.385, -0.072 + i * 0.072, 0.648)
+  for i in range(3)
+]
+_shifter_bezel = pipe(0.056, 0.046, 0.014, segs=20) | move(0.16, 0, 0.472)
+_shifter_rod   = cyl(0.007, 0.11, segs=12) | rot(0, -6, 0) | move(0.16, 0, 0.545)
+_shifter_cap   = sphere(0.023, segs=18, at=(0.154, 0, 0.605))
+
+dash_accents = union([_silver_spear_l, _silver_spear_r, _shifter_bezel, _shifter_rod, _shifter_cap] + _climate_rings)
+  | mat("interior_silver", color=(0.74, 0.77, 0.82), metallic=0.80, roughness=0.24)
+  | group("interior/dashboard")
+  | pivot((0.32, 0, 0.70))
+
+# Pleated Leather Shift Boot + Manual Handbrake Lever
+_shift_boot = cone(0.048, 0.016, 0.075, segs=18, at=(0.16, 0, 0.505))
+_hb_grip = cyl(0.014, 0.21, segs=14) | rot(0, 66, 0) | move(-0.04, 0.052, 0.525)
+console_leather = union([_shift_boot, _hb_grip])
+  | mat("steering_leather", color=(0.08, 0.084, 0.095), roughness=0.46)
+  | group("interior/dashboard")
+  | pivot((0.06, 0.02, 0.51))
+
+# --- 4. Authentic 3-Spoke RHD Multifunction Steering Wheel, Stalks & 3 Drilled Pedals (Y = -0.35!) ---
+_sw_rim = torus(0.175, 0.019, segs=36, rings=14) | rot(0, 68, 0) | move(0.28, -0.35, 0.835)
+_sw_hub = cyl(0.064, 0.052, segs=22, axis=x) | rot(0, -22, 0) | move(0.30, -0.35, 0.835)
+_sw_col = cyl(0.042, 0.28, segs=18, axis=x) | rot(0, -22, 0) | move(0.45, -0.35, 0.775)
+_sw_sp_l = box(0.024, 0.14, 0.040) | bevel(all, 0.006, segs=1) | rot(0, -22, 0) | move(0.29, -0.265, 0.832)
+_sw_sp_r = box(0.024, 0.14, 0.040) | bevel(all, 0.006, segs=1) | rot(0, -22, 0) | move(0.29, -0.435, 0.832)
+_sw_sp_b = box(0.024, 0.046, 0.14) | bevel(all, 0.006, segs=1) | rot(0, -22, 0) | move(0.255, -0.35, 0.752)
+# Indicator (right) & Wiper (left) column stalks
+_stalk_r = cyl(0.008, 0.13, segs=10, axis=y) | rot(12, 0, 0) | move(0.35, -0.45, 0.825)
+_stalk_l = cyl(0.008, 0.13, segs=10, axis=y) | rot(-12, 0, 0) | move(0.35, -0.25, 0.825)
+
+steering_wheel = union([_sw_rim, _sw_hub, _sw_col, _sw_sp_l, _sw_sp_r, _sw_sp_b, _stalk_r, _stalk_l])
+  | mat("steering_leather", color=(0.075, 0.080, 0.090), roughness=0.45)
+  | group("interior/steering")
+  | pivot((0.28, -0.35, 0.835))
+
+# Silver Multifunction Spoke Button Pods & Center Hex Steering Emblem
+steering_silver_pods = union([
+  box(0.016, 0.056, 0.044) | bevel(all, 0.004, segs=1) | rot(0, -22, 0) | move(0.275, -0.255, 0.835),
+  box(0.016, 0.056, 0.044) | bevel(all, 0.004, segs=1) | rot(0, -22, 0) | move(0.275, -0.445, 0.835),
+  box(0.016, 0.040, 0.068) | bevel(all, 0.004, segs=1) | rot(0, -22, 0) | move(0.242, -0.350, 0.745),
+  cyl(0.018, 0.012, segs=6, axis=x) | rot(0, -22, 0) | move(0.270, -0.350, 0.835)
+]) | mat("interior_silver", color=(0.76, 0.79, 0.84), metallic=0.82, roughness=0.22)
+  | group("interior/steering")
+  | pivot((0.28, -0.35, 0.835))
+
+pedals = union([
+  box(0.018, 0.044, 0.096) | rot(0, -28, 0) | move(0.71, -0.44, 0.36),
+  box(0.018, 0.064, 0.072) | rot(0, -28, 0) | move(0.71, -0.35, 0.37),
+  box(0.018, 0.050, 0.072) | rot(0, -28, 0) | move(0.71, -0.25, 0.37)
+]) | mat("interior_silver", color=(0.64, 0.67, 0.72), metallic=0.75, roughness=0.30)
+  | group("interior/steering")
+  | pivot((0.71, -0.35, 0.37))
+
+# --- 5. Ergonomic Deeply Bolstered Sport-Cloth Bucket Seats & 60/40 Rear Bench ---
+def sport_bucket_seat(y_pos) = union([
+  # Contoured seat cushion + raised sculpted thigh side bolsters
+  box(0.50, 0.38, 0.11) | bevel(all, 0.038, segs=3) | rot(0, 5, 0) | move(-0.08, y_pos, 0.40),
+  box(0.49, 0.092, 0.155) | bevel(all, 0.034, segs=3) | rot(0, 6, 0) | move(-0.08, y_pos + 0.195, 0.435),
+  box(0.49, 0.092, 0.155) | bevel(all, 0.034, segs=3) | rot(0, 6, 0) | move(-0.08, y_pos - 0.195, 0.435),
+  # Ergonomic reclined backrest + pronounced upper shoulder wings & lateral rib bolsters
+  box(0.13, 0.38, 0.58) | bevel(all, 0.042, segs=3) | rot(0, -19, 0) | move(-0.33, y_pos, 0.715),
+  box(0.165, 0.095, 0.50) | bevel(all, 0.034, segs=3) | rot(0, -19, 0) | move(-0.31, y_pos + 0.19, 0.705),
+  box(0.165, 0.095, 0.50) | bevel(all, 0.034, segs=3) | rot(0, -19, 0) | move(-0.31, y_pos - 0.19, 0.705),
+  # Contoured forward-tilted headrest
+  box(0.115, 0.215, 0.185) | bevel(all, 0.038, segs=3) | rot(0, -10, 0) | move(-0.445, y_pos, 1.110),
+  cyl(0.007, 0.12, segs=10, at=(-0.425, y_pos + 0.055, 1.005)),
+  cyl(0.007, 0.12, segs=10, at=(-0.425, y_pos - 0.055, 1.005))
+])
+
+front_seats = union([sport_bucket_seat(-0.34), sport_bucket_seat(0.34)])
+  | mat("seat_cloth", color=(0.19, 0.205, 0.23), roughness=0.84)
+  | group("interior/seats")
+  | pivot((-0.20, 0, 0.68))
+
+# Sculpted 60/40 Rear Bench with Outer Bucket Contours & 3 Curved Headrests
+_rb_cush_l = box(0.49, 0.59, 0.14) | bevel(all, 0.042, segs=3) | rot(0, 4, 0) | move(-0.83,  0.305, 0.455)
+_rb_cush_r = box(0.49, 0.59, 0.14) | bevel(all, 0.042, segs=3) | rot(0, 4, 0) | move(-0.83, -0.305, 0.455)
+_rb_back_l = box(0.145, 0.59, 0.53) | bevel(all, 0.040, segs=3) | rot(0, -21, 0) | move(-1.07,  0.305, 0.755)
+_rb_back_r = box(0.145, 0.59, 0.53) | bevel(all, 0.040, segs=3) | rot(0, -21, 0) | move(-1.07, -0.305, 0.755)
+_rb_heads = [
+  box(0.105, 0.21, 0.155) | bevel(all, 0.034, segs=3) | rot(0, -14, 0) | move(-1.17, -0.40 + i * 0.40, 1.095)
+  for i in range(3)
+]
+
+rear_bench = union([_rb_cush_l, _rb_cush_r, _rb_back_l, _rb_back_r] + _rb_heads)
+  | mat("seat_cloth", color=(0.19, 0.205, 0.23), roughness=0.84)
+  | group("interior/seats")
+  | pivot((-0.95, 0, 0.72))
+
+# Red Seatbelt Buckle Latches (visible detail cue from ref_int_03!)
+seatbelt_buckles = union([
+  box(0.038, 0.024, 0.045) | rot(0, -15, 0) | move(-0.22, -0.13, 0.46),
+  box(0.038, 0.024, 0.045) | rot(0, -15, 0) | move(-0.22,  0.13, 0.46),
+  box(0.035, 0.022, 0.040, at=(-0.96, -0.16, 0.51)),
+  box(0.035, 0.022, 0.040, at=(-0.96,  0.16, 0.51))
+]) | mat("accent_red", color=(0.86, 0.08, 0.08), roughness=0.35)
+  | group("interior/seats")
+  | pivot((-0.55, 0, 0.48))
+
+rearview_mirror = union([
+  box(0.032, 0.22, 0.058, at=(0.22, 0, 1.315)) | bevel(all, 0.010, segs=2),
+  cyl(0.008, 0.09, segs=10) | rot(0, 35, 0) | move(0.26, 0, 1.365)
+]) | mat("interior_dash", color=(0.08, 0.085, 0.095), roughness=0.50)
+  | group("interior/dashboard")
+  | pivot((0.23, 0, 1.32))

@@ -1,0 +1,329 @@
+# 2013 Mitsubishi Lancer CJ Activ/VR — High-Precision 4B11 2.0L DOHC MIVEC I4 Engine & Drivetrain
+# Modeled directly after ref_int_01_engine_v2:
+#  - Two-tone 4B11 DOHC valve cover: dark composite outer cover + brushed-silver center MIVEC valley cover plate
+#  - Sculpted 4-runner curved front composite intake manifold + silver fuel rail & 4 injectors + electronic throttle body
+#  - Corrugated rubber intake accordion duct + ribbed cold-air filter box + forward grille snorkel
+#  - Rear-facing 4-into-1 mandrel-bent stainless exhaust header with head flange
+#  - Ribbed cast-aluminum block, finned oil sump, oil filter, vented alternator, A/C compressor & 3 live-pivoted pulleys
+#  - Multi-ribbed 5-speed manual transaxle, steel CV half-shafts & revolved accordion-pleated rubber CV boots
+#  - Crossflow radiator + pressure cap + dual 5-blade electric cooling fans + RHD firewall brake booster & 12V battery
+
+smooth(35)
+
+ax_f = 1.335
+tire_r = 0.326
+
+# --- 1. 4B11 Ribbed Aluminum Cylinder Block, Finned Oil Sump & Cylinder Head ---
+_block_core = box(0.24, 0.42, 0.24, at=(1.34, -0.15, 0.43)) | bevel(vertical, 0.020, segs=2)
+_block_ribs_v = [box(0.262, 0.018, 0.17, at=(1.34, -0.30 + i * 0.095, 0.425)) for i in range(4)]
+_block_ribs_h = [box(0.258, 0.38, 0.014, at=(1.34, -0.15, 0.37 + i * 0.055)) for i in range(3)]
+_oil_sump = loft([
+  (0.240, [(1.25, -0.32), (1.42, -0.32), (1.42, 0.02), (1.25, 0.02)]),
+  (0.322, [(1.22, -0.35), (1.46, -0.35), (1.46, 0.05), (1.22, 0.05)])
+])
+_sump_fins = [box(0.15, 0.010, 0.016, at=(1.335, -0.28 + i * 0.055, 0.242)) for i in range(6)]
+_timing_cover = box(0.225, 0.050, 0.345, at=(1.34, -0.375, 0.482)) | bevel(sharp, 0.010, segs=2)
+_water_neck = cyl(0.026, 0.065, segs=18, axis=x, at=(1.45, 0.02, 0.615))
+
+engine_block = union([_block_core, _oil_sump, _timing_cover, _water_neck] + _block_ribs_v + _block_ribs_h + _sump_fins)
+  | mat("cast_aluminum", color=(0.69, 0.72, 0.76), metallic=0.86, roughness=0.33)
+  | group("engine/block")
+  | pivot((1.34, -0.15, 0.45))
+
+# Spin-on Engine Oil Filter (front-right lower block)
+oil_filter = cyl(0.036, 0.085, segs=22) | rot(0, 35, 0) | move(1.44, -0.28, 0.285)
+  | mat("damper_blue", color=(0.10, 0.26, 0.58), metallic=0.45, roughness=0.32)
+  | group("engine/block")
+  | pivot((1.44, -0.28, 0.285))
+
+# DOHC 16V Machined Aluminum Cylinder Head + Cam Sensor Housings
+_cyl_head = box(0.254, 0.434, 0.112, at=(1.34, -0.15, 0.596)) | bevel(vertical, 0.016, segs=2)
+_cam_sensors = union([
+  cyl(0.022, 0.052, segs=16, axis=y, at=(1.40, 0.08, 0.625)),
+  cyl(0.022, 0.052, segs=16, axis=y, at=(1.28, 0.08, 0.625))
+])
+engine_head = union([_cyl_head, _cam_sensors])
+  | mat("machined_aluminum", color=(0.77, 0.80, 0.84), metallic=0.90, roughness=0.24)
+  | group("engine/head")
+  | pivot((1.34, -0.15, 0.60))
+
+# Two-Tone 4B11 DOHC MIVEC Valve Cover (Dark Composite Outer + Brushed-Silver MIVEC Center Plate!)
+_vc_outer = box(0.236, 0.416, 0.076, at=(1.34, -0.15, 0.684)) | bevel(top_rim, 0.018, segs=3)
+  | cut(box(0.098, 0.345, 0.032, at=(1.34, -0.135, 0.720)))
+_oil_cap = union([
+  cyl(0.027, 0.024, segs=22, at=(1.395, -0.31, 0.730)),
+  box(0.052, 0.014, 0.016, at=(1.395, -0.31, 0.742)) | bevel(all, 0.003, segs=1)
+])
+engine_valve_cover = union([_vc_outer, _oil_cap])
+  | mat("valve_cover_dark", color=(0.11, 0.12, 0.14), metallic=0.25, roughness=0.42)
+  | group("engine/valve_cover")
+  | pivot((1.34, -0.15, 0.69))
+
+# Signature Brushed-Silver MIVEC Center Coil-Valley Plate + Perimeter Fastener Bosses (ref_int_01_engine_v2!)
+_mivec_plate = box(0.094, 0.338, 0.022, at=(1.34, -0.135, 0.718)) | bevel(top_rim, 0.005, segs=2)
+_mivec_ribs = [box(0.068, 0.012, 0.008, at=(1.34, -0.255 + i * 0.080, 0.731)) for i in range(4)]
+_vc_bolts = [
+  cyl(0.006, 0.014, segs=10, at=(1.435, -0.31 + i * 0.105, 0.722)) for i in range(4)
+] + [
+  cyl(0.006, 0.014, segs=10, at=(1.245, -0.31 + i * 0.105, 0.722)) for i in range(4)
+]
+engine_mivec_plate = union([_mivec_plate] + _mivec_ribs + _vc_bolts)
+  | mat("machined_aluminum", color=(0.83, 0.86, 0.90), metallic=0.88, roughness=0.20)
+  | group("engine/valve_cover")
+  | pivot((1.34, -0.14, 0.72))
+
+# --- 2. Sculpted Front 4-Runner Composite Intake Manifold, Fuel Rail, Accordion Duct & Ribbed Airbox ---
+def intake_runner(y_pos) = tube([
+  (1.45, y_pos, 0.612),
+  (1.55, y_pos, 0.634),
+  (1.635, y_pos, 0.592),
+  (1.640, y_pos, 0.515),
+  (1.565, y_pos, 0.488)
+], r=0.025, segs=18)
+
+_intake_runners = [intake_runner(-0.285 + i * 0.090) for i in range(4)]
+_intake_flange = box(0.032, 0.37, 0.062, at=(1.462, -0.15, 0.612)) | bevel(sharp, 0.006, segs=1)
+_intake_plenum = cyl(0.048, 0.37, segs=24, axis=y, at=(1.565, -0.14, 0.492))
+_intake_webs = [box(0.075, 0.032, 0.075, at=(1.615, -0.24 + i * 0.090, 0.565)) for i in range(3)]
+
+# Corrugated Rubber Intake Duct + Accordion Pleat Rings
+_intake_duct = tube([
+  (1.565, 0.11, 0.500),
+  (1.605, 0.19, 0.535),
+  (1.645, 0.27, 0.572),
+  (1.675, 0.33, 0.590)
+], r=0.033, segs=18)
+_duct_rings = [
+  torus(0.034, 0.006, segs=20, rings=8)
+    | rot(65, 25, 0)
+    | move(1.585 + i * 0.016, 0.145 + i * 0.030, 0.516 + i * 0.013)
+  for i in range(5)
+]
+
+# Ribbed Cold-Air Filter Box + Latch Clips + Forward Fresh-Air Snorkel
+_airbox_base = box(0.245, 0.205, 0.175, at=(1.68, 0.39, 0.565)) | bevel(all, 0.016, segs=2)
+_airbox_ribs = [box(0.225, 0.010, 0.012, at=(1.68, 0.32 + i * 0.035, 0.654)) for i in range(5)]
+_air_snorkel = loft([
+  (0.585, [(1.76, 0.30), (1.92, 0.24), (1.92, 0.38), (1.76, 0.42)]),
+  (0.630, [(1.76, 0.31), (1.92, 0.25), (1.92, 0.37), (1.76, 0.41)])
+])
+
+engine_intake = union(_intake_runners + _intake_webs + _duct_rings + _airbox_ribs + [_intake_flange, _intake_plenum, _intake_duct, _airbox_base, _air_snorkel])
+  | mat("intake_plastic", color=(0.085, 0.090, 0.102), metallic=0.10, roughness=0.44)
+  | group("engine/intake")
+  | pivot((1.58, 0.05, 0.56))
+
+# Aluminum Fuel Rail, 4 Fuel Injectors, Pressure Regulator & Electronic Throttle Body (ref_int_01_engine_v2!)
+_fuel_rail_bar = cyl(0.013, 0.36, segs=16, axis=y, at=(1.485, -0.15, 0.648))
+_fuel_reg = cyl(0.020, 0.038, segs=16, at=(1.485, -0.34, 0.652))
+_injectors = [
+  cyl(0.009, 0.042, segs=12) | rot(0, -28, 0) | move(1.475, -0.285 + i * 0.090, 0.632)
+  for i in range(4)
+]
+_throttle_housing = union([
+  cyl(0.040, 0.075, segs=22, axis=y, at=(1.565, 0.075, 0.498)),
+  box(0.072, 0.048, 0.072, at=(1.565, 0.065, 0.498)) | bevel(all, 0.008, segs=1),
+  cyl(0.022, 0.058, segs=16, axis=x, at=(1.605, 0.075, 0.515))
+])
+engine_fuel_rail = union([_fuel_rail_bar, _fuel_reg, _throttle_housing] + _injectors)
+  | mat("machined_aluminum", color=(0.80, 0.83, 0.88), metallic=0.88, roughness=0.22)
+  | group("engine/intake")
+  | pivot((1.52, -0.05, 0.58))
+
+# --- 3. Rear-Facing 4-into-1 Mandrel-Bent Tubular Stainless Exhaust Manifold ---
+def exh_runner(y_pos) = tube([
+  (1.22, y_pos, 0.598),
+  (1.13, y_pos, 0.625),
+  (1.07, y_pos * 0.55 - 0.06, 0.535),
+  (1.07, y_pos * 0.25 - 0.10, 0.405),
+  (1.08, -0.14, 0.305)
+], r=0.021, segs=16)
+
+_exh_flange = box(0.024, 0.38, 0.062, at=(1.215, -0.15, 0.598)) | bevel(sharp, 0.005, segs=1)
+_exh_collector = cone(0.042, 0.028, 0.11, segs=20, at=(1.08, -0.14, 0.275))
+engine_header = union([exh_runner(-0.285 + i * 0.090) for i in range(4)] + [_exh_flange, _exh_collector])
+  | mat("exhaust_stainless", color=(0.76, 0.70, 0.62), metallic=0.90, roughness=0.26)
+  | group("engine/header")
+  | pivot((1.14, -0.15, 0.46))
+
+# --- 4. Vented Alternator, Ribbed A/C Compressor & 3 Live-Spinning Serpentine Pulleys (-Y side) ---
+_alt_core = cyl(0.068, 0.118, segs=24, axis=y, at=(1.47, -0.32, 0.56))
+_alt_ribs = [pipe(0.072, 0.062, 0.010, segs=24) | rot(90, 0, 0) | move(1.47, -0.355 + i * 0.022, 0.56) for i in range(4)]
+_alt_bracket = box(0.065, 0.045, 0.085, at=(1.44, -0.29, 0.56))
+_ac_comp = cyl(0.064, 0.138, segs=24, axis=y, at=(1.48, -0.31, 0.36))
+_ac_ribs = [pipe(0.068, 0.058, 0.012, segs=24) | rot(90, 0, 0) | move(1.48, -0.345 + i * 0.028, 0.36) for i in range(3)]
+
+engine_accessories = union([_alt_core, _alt_bracket, _ac_comp] + _alt_ribs + _ac_ribs)
+  | mat("cast_aluminum", color=(0.72, 0.75, 0.79), metallic=0.88, roughness=0.30)
+  | group("engine/accessories")
+  | pivot((1.47, -0.32, 0.46))
+
+# Exact hub pivots preserved for real-time RPM spin in CarAssembly.ts!
+pulley_crank = union([
+  cyl(0.062, 0.026, segs=24, axis=y, at=(1.34, -0.415, 0.345)),
+  pipe(0.065, 0.052, 0.030, segs=24) | rot(90, 0, 0) | move(1.34, -0.415, 0.345),
+  box(0.10, 0.032, 0.014, at=(1.34, -0.415, 0.345)),
+  box(0.014, 0.032, 0.10, at=(1.34, -0.415, 0.345))
+]) | mat("pulley_dark", color=(0.20, 0.22, 0.26), metallic=0.82, roughness=0.30)
+  | group("engine/pulley_crank")
+  | pivot((1.34, -0.415, 0.345))
+
+pulley_alt = union([
+  cyl(0.034, 0.024, segs=20, axis=y, at=(1.47, -0.415, 0.560)),
+  pipe(0.037, 0.028, 0.028, segs=20) | rot(90, 0, 0) | move(1.47, -0.415, 0.560),
+  box(0.056, 0.030, 0.010, at=(1.47, -0.415, 0.560))
+]) | mat("pulley_dark", color=(0.20, 0.22, 0.26), metallic=0.82, roughness=0.30)
+  | group("engine/pulley_alt")
+  | pivot((1.47, -0.415, 0.560))
+
+pulley_ac = union([
+  cyl(0.050, 0.024, segs=22, axis=y, at=(1.48, -0.415, 0.360)),
+  pipe(0.053, 0.042, 0.028, segs=22) | rot(90, 0, 0) | move(1.48, -0.415, 0.360),
+  box(0.082, 0.030, 0.012, at=(1.48, -0.415, 0.360))
+]) | mat("pulley_dark", color=(0.20, 0.22, 0.26), metallic=0.82, roughness=0.30)
+  | group("engine/pulley_ac")
+  | pivot((1.48, -0.415, 0.360))
+
+serpentine_belt = tube([
+  (1.30, -0.415, 0.31),
+  (1.48, -0.415, 0.31),
+  (1.52, -0.415, 0.37),
+  (1.50, -0.415, 0.58),
+  (1.44, -0.415, 0.58),
+  (1.31, -0.415, 0.39),
+  (1.30, -0.415, 0.31)
+], r=0.010, segs=10)
+  | mat("rubber_belt", color=(0.05, 0.05, 0.055), roughness=0.80)
+  | group("engine/belt")
+  | pivot((1.41, -0.415, 0.44))
+
+# --- 5. Multi-Ribbed 5-Speed Manual Transaxle & Revolved Accordion-Pleated CV Boots ---
+_bell = cone(0.158, 0.118, 0.21, segs=26) | rot(90, 0, 0) | move(1.33, 0.15, 0.39)
+_gearbox_case = box(0.245, 0.245, 0.24, at=(1.31, 0.28, 0.40)) | bevel(all, 0.028, segs=2)
+_gearbox_end = cyl(0.095, 0.055, segs=22, axis=y, at=(1.31, 0.415, 0.395))
+_gearbox_ribs = [box(0.258, 0.012, 0.19, at=(1.31, 0.19 + i * 0.055, 0.40)) for i in range(4)]
+_shift_tower = cyl(0.032, 0.075, segs=16, at=(1.29, 0.24, 0.535))
+_diff_housing = cyl(0.098, 0.145, segs=24, axis=y, at=(ax_f, 0.14, tire_r))
+
+transaxle = union([_bell, _gearbox_case, _gearbox_end, _shift_tower, _diff_housing] + _gearbox_ribs)
+  | mat("cast_aluminum", color=(0.66, 0.69, 0.74), metallic=0.85, roughness=0.34)
+  | group("engine/transaxle")
+  | pivot((1.32, 0.22, 0.39))
+
+_shaft_l = cyl(0.017, 0.50, segs=16, axis=y, at=(ax_f,  0.41, tire_r))
+_shaft_r = cyl(0.017, 0.74, segs=16, axis=y, at=(ax_f, -0.27, tire_r))
+cv_axles = union([_shaft_l, _shaft_r])
+  | mat("axle_steel", color=(0.24, 0.26, 0.30), metallic=0.86, roughness=0.34)
+  | group("engine/axles")
+  | pivot((ax_f, 0, tire_r))
+
+# Revolved 4-pleat tapered rubber CV bellows boot prototype!
+_boot_prof = [
+  (0.016, -0.044),
+  (0.025, -0.044),
+  (0.030, -0.030),
+  (0.023, -0.020),
+  (0.035, -0.008),
+  (0.027,  0.003),
+  (0.041,  0.016),
+  (0.032,  0.027),
+  (0.045,  0.038),
+  (0.045,  0.045),
+  (0.016,  0.045),
+  (0.016, -0.044)
+]
+_cv_boot_out = revolve(_boot_prof, segs=24) | rot(90, 0, 0)
+_cv_boot_in  = _cv_boot_out | rot(0, 0, 180)
+
+cv_boots = union([
+  _cv_boot_in  | move(ax_f,  0.23, tire_r),
+  _cv_boot_out | move(ax_f,  0.59, tire_r),
+  _cv_boot_out | move(ax_f,  0.03, tire_r),
+  _cv_boot_in  | move(ax_f, -0.59, tire_r)
+]) | mat("rubber_belt", color=(0.055, 0.055, 0.062), roughness=0.72)
+  | group("engine/axles")
+  | pivot((ax_f, 0, tire_r))
+
+# --- 6. Aluminum Radiator, Dual 5-Blade Electric Fans, RHD Firewall Brake Booster & 12V Battery ---
+_rad_core = box(0.046, 0.74, 0.36, at=(1.88, 0, 0.41))
+_rad_tanks = union([
+  box(0.064, 0.76, 0.044, at=(1.88, 0, 0.595)) | bevel(sharp, 0.008, segs=1),
+  box(0.064, 0.76, 0.044, at=(1.88, 0, 0.225)) | bevel(sharp, 0.008, segs=1)
+])
+_rad_cap = union([
+  cyl(0.022, 0.022, segs=18, at=(1.88, -0.14, 0.624)),
+  box(0.018, 0.054, 0.008, at=(1.88, -0.14, 0.632))
+])
+radiator = union([_rad_core, _rad_tanks, _rad_cap])
+  | mat("radiator_alum", color=(0.79, 0.82, 0.86), metallic=0.88, roughness=0.26)
+  | group("engine/radiator")
+  | pivot((1.88, 0, 0.41))
+
+# Dual 5-Blade Pitched Electric Cooling Fans inside Twin Shrouds (visible right through the grille!)
+def cooling_fan_unit(y_c) = union([
+  pipe(0.148, 0.132, 0.042, segs=28) | rot(0, 90, 0) | move(1.835, y_c, 0.41),
+  cyl(0.040, 0.046, segs=18, axis=x, at=(1.835, y_c, 0.41))
+] + [
+  (box(0.008, 0.030, 0.105) | rot(26, 0, 0) | move(0, 0, 0.078) | rot(k * 72, 0, 0))
+    | move(1.835, y_c, 0.41)
+  for k in range(5)
+])
+
+radiator_fans = union([cooling_fan_unit(0.185), cooling_fan_unit(-0.185), box(0.028, 0.72, 0.024, at=(1.838, 0, 0.568))])
+  | mat("intake_plastic", color=(0.08, 0.085, 0.095), metallic=0.08, roughness=0.48)
+  | group("engine/radiator")
+  | pivot((1.84, 0, 0.41))
+
+coolant_hoses = union([
+  tube([(1.46, 0.02, 0.615), (1.66, 0.12, 0.625), (1.85, 0.24, 0.585)], r=0.021, segs=16),
+  tube([(1.45, -0.22, 0.340), (1.68, -0.26, 0.280), (1.85, -0.28, 0.250)], r=0.021, segs=16),
+  tube([(1.87, -0.14, 0.618), (1.78, -0.32, 0.625), (1.72, -0.43, 0.635)], r=0.007, segs=10)
+]) | mat("rubber_belt", color=(0.05, 0.05, 0.055), roughness=0.72)
+  | group("engine/radiator")
+  | pivot((1.65, 0, 0.45))
+
+# RHD Firewall Vacuum Brake Booster Drum + Master Cylinder (+Y/+X side of right firewall at Y = -0.35!)
+brake_booster = union([
+  cyl(0.108, 0.072, segs=26, axis=x, at=(0.935, -0.35, 0.635)),
+  cyl(0.024, 0.105, segs=16, axis=x, at=(1.015, -0.35, 0.635))
+]) | mat("intake_plastic", color=(0.09, 0.095, 0.11), metallic=0.30, roughness=0.36)
+  | group("engine/accessories")
+  | pivot((0.96, -0.35, 0.635))
+
+# Translucent White Coolant Overflow Bottle + Power Steering Bottle + Brake Fluid Reservoir (ref_int_01_engine_v2!)
+coolant_tank = union([
+  box(0.135, 0.105, 0.175, at=(1.70, -0.44, 0.555)) | bevel(all, 0.018, segs=2),
+  cyl(0.022, 0.024, segs=16, at=(1.70, -0.44, 0.650)),
+  cyl(0.042, 0.095, segs=18, at=(1.36, -0.47, 0.615)),
+  box(0.075, 0.052, 0.056, at=(1.02, -0.35, 0.688)) | bevel(all, 0.008, segs=1)
+]) | mat("coolant_bottle", color=(0.90, 0.92, 0.88), roughness=0.28, alpha=0.84)
+  | group("engine/radiator")
+  | pivot((1.50, -0.42, 0.60))
+
+# Detailed 12V Battery + Hold-Down Bracket + Red Positive Boot + Negative Terminal + Ribbed Fuse Box
+battery_box = union([
+  box(0.235, 0.172, 0.185, at=(1.43, 0.45, 0.565)) | bevel(top_rim, 0.008, segs=1),
+  box(0.242, 0.178, 0.028, at=(1.43, 0.45, 0.648)) | bevel(top_rim, 0.005, segs=1)
+]) | mat("intake_plastic", color=(0.07, 0.075, 0.085), roughness=0.44)
+  | group("engine/battery")
+  | pivot((1.43, 0.45, 0.57))
+
+battery_hardware = union([
+  box(0.022, 0.192, 0.010, at=(1.43, 0.45, 0.666)),
+  cyl(0.011, 0.024, segs=14, at=(1.35, 0.40, 0.672))
+]) | mat("machined_aluminum", color=(0.76, 0.79, 0.84), metallic=0.85, roughness=0.26)
+  | group("engine/battery")
+  | pivot((1.43, 0.45, 0.66))
+
+battery_pos = box(0.050, 0.044, 0.030, at=(1.50, 0.40, 0.674)) | bevel(all, 0.004, segs=1)
+  | mat("accent_red", color=(0.86, 0.08, 0.08), roughness=0.32)
+  | group("engine/battery")
+  | pivot((1.43, 0.45, 0.58))
+
+fuse_box = union([
+  box(0.215, 0.125, 0.105, at=(1.13, 0.47, 0.605)) | bevel(top_rim, 0.008, segs=1)
+] + [
+  box(0.185, 0.008, 0.008, at=(1.13, 0.43 + i * 0.026, 0.660)) for i in range(4)
+]) | mat("intake_plastic", color=(0.075, 0.080, 0.092), roughness=0.45)
+  | group("engine/battery")
+  | pivot((1.13, 0.47, 0.61))

@@ -1,0 +1,25 @@
+{
+  "name": "lancer-2013-3d-showcase",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build:cad": "node scripts/generate-body-sculta.mjs && node scripts/build-cad.mjs",
+    "generate:audio": "node scripts/generate-audio.mjs",
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "deploy": "npm run build && npx -y firebase-tools@latest deploy --only hosting"
+  },
+  "dependencies": {
+    "three": "^0.175.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/three": "^0.175.0",
+    "typescript": "^5.8.2",
+    "vite": "^6.2.3",
+    "vitest": "^5.1.2"
+  }
+}

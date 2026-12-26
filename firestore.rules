@@ -1,0 +1,185 @@
+rules_version = '2';
+
+// =============================================================================
+// Assumed Data Model
+// =============================================================================
+//
+// This security rules file governs the EvoModel Calder Park Raceway public
+// leaderboard and assumes the following Firestore data structure:
+//
+// Collection: calder_scores
+// Document ID: {uid} (Firebase Auth UID; supports Anonymous Auth + App Check)
+// Access Pattern:
+//   - Public leaderboard (explicitly contains NO PII — only display plate,
+//     lap/sector telemetry, and car cosmetic preset IDs).
+//   - One personal-best document per authenticated UID.
+//   - Owner-only `get`, `create`, and `update`; public bounded `list`
+//     (limit <= 50) for top-50 leaderboard queries; `delete` is disabled.
+// Fields (exact 8 required fields; no extraneous fields permitted):
+//   - plate: string (required, 1..8 chars, regex '^[A-Z0-9][A-Z0-9 -]{0,7}$')
+//       Custom Australian slimline license plate label.
+//   - lapTimeMs: int (required, 50000..600000)
+//       Personal-best lap time in integer milliseconds (50.0s floor calibrated
+//       slightly below Calder Park National Circuit's 52.69s outright lap record).
+//   - sectorTimesMs: list<int> (required, exact length 3, each 10000..250000)
+//       Three sector split times in integer milliseconds; sum must reconcile
+//       within +/-250 ms of lapTimeMs.
+//   - paintId: string (required, enum: red|orange|yellow|green|blue|indigo|violet)
+//       Showroom/Brick Build paint preset identifier.
+//   - stripeId: string (required, enum: none|single|double|triple)
+//       Racing stripe preset identifier.
+//   - isBrick: bool (required)
+//       Whether the lap was set in Brick Build mode.
+//   - trackVersion: string (required, exact value 'calder-v1')
+//       Track physics/layout revision identifier.
+//   - updatedAt: timestamp (required, must equal request.time / serverTimestamp())
+//       Server timestamp of creation or last update; enforces 5s anti-spam cooldown.
+//
+// =============================================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // =========================================================================
+    // Helper Functions
+    // =========================================================================
+
+    // Verify caller is authenticated (including Firebase Anonymous Auth).
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Verify caller owns the document keyed by their Auth UID.
+    function isOwner(uid) {
+      return isAuthenticated() && request.auth.uid == uid;
+    }
+
+    // Verify document contains no fields outside the allowed schema.
+    function hasOnlyAllowedFields(data, fields) {
+      return data.keys().hasOnly(fields);
+    }
+
+    // Verify document includes every required field.
+    function hasRequiredFields(data, fields) {
+      return data.keys().hasAll(fields);
+    }
+
+    // Validate custom license plate string (1..8 chars, uppercase alnum/space/hyphen,
+    // must begin with an alphanumeric character).
+    function isValidPlate(plate) {
+      return plate is string &&
+             plate.size() >= 1 &&
+             plate.size() <= 8 &&
+             plate.matches('^[A-Z0-9][A-Z0-9 -]{0,7}$');
+    }
+
+    // Validate a single sector split time in integer milliseconds (10.0s .. 250.0s).
+    function isValidSectorTime(ms) {
+      return ms is int &&
+             ms >= 10000 &&
+             ms <= 250000;
+    }
+
+    // Validate that the sum of all three sectors reconciles within +/-250 ms of lapTimeMs.
+    function isValidSectorSum(sectors, lapTimeMs) {
+      let delta = (sectors[0] + sectors[1] + sectors[2]) - lapTimeMs;
+      return delta >= -250 && delta <= 250;
+    }
+
+    // =========================================================================
+    // Domain Validators (Applied on BOTH create and update)
+    // =========================================================================
+
+    function isValidCalderScore(data) {
+      let allowedFields = [
+        'plate',
+        'lapTimeMs',
+        'sectorTimesMs',
+        'paintId',
+        'stripeId',
+        'isBrick',
+        'trackVersion',
+        'updatedAt'
+      ];
+      let validPaints = ['red', 'orange', 'yellow', 'green', 'blue', 'indigo', 'violet'];
+      let validStripes = ['none', 'single', 'double', 'triple'];
+
+      return hasOnlyAllowedFields(data, allowedFields) &&
+             hasRequiredFields(data, allowedFields) &&
+             isValidPlate(data.plate) &&
+             data.lapTimeMs is int &&
+             data.lapTimeMs >= 50000 &&
+             data.lapTimeMs <= 600000 &&
+             data.sectorTimesMs is list &&
+             data.sectorTimesMs.size() == 3 &&
+             isValidSectorTime(data.sectorTimesMs[0]) &&
+             isValidSectorTime(data.sectorTimesMs[1]) &&
+             isValidSectorTime(data.sectorTimesMs[2]) &&
+             isValidSectorSum(data.sectorTimesMs, data.lapTimeMs) &&
+             data.paintId is string &&
+             data.paintId in validPaints &&
+             data.stripeId is string &&
+             data.stripeId in validStripes &&
+             data.isBrick is bool &&
+             data.trackVersion is string &&
+             data.trackVersion == 'calder-v1' &&
+             data.updatedAt is timestamp &&
+             data.updatedAt == request.time;
+    }
+
+    // Enforce update-only invariants:
+    //   1. Anti-spam cooldown: at least 5 seconds since the previous server timestamp.
+    //   2. Monotonic personal best OR cosmetics-only refresh (plate/paint/stripe/isBrick)
+    //      with identical lapTimeMs and sectorTimesMs.
+    function isValidCalderScoreUpdate() {
+      let incoming = request.resource.data;
+      let existing = resource.data;
+
+      let cooldownElapsed = existing.updatedAt is timestamp &&
+                            request.time >= existing.updatedAt + duration.value(5, 's');
+      let isFasterLap = existing.lapTimeMs is int &&
+                        incoming.lapTimeMs < existing.lapTimeMs;
+      let isCosmeticOnlyUpdate = existing.lapTimeMs is int &&
+                                 incoming.lapTimeMs == existing.lapTimeMs &&
+                                 incoming.sectorTimesMs == existing.sectorTimesMs;
+
+      return cooldownElapsed &&
+             (isFasterLap || isCosmeticOnlyUpdate);
+    }
+
+    // =========================================================================
+    // Collection Rules: Calder Park Raceway Leaderboard
+    // =========================================================================
+
+    match /calder_scores/{uid} {
+      // Owner-only single-document lookup (public leaderboard uses bounded `list` queries).
+      allow get: if isOwner(uid);
+
+      // Public top-50 leaderboard queries only; blocks unbounded collection scrapes.
+      allow list: if request.query.limit != null &&
+                     request.query.limit > 0 &&
+                     request.query.limit <= 50;
+
+      // Owner-only creation with full schema and server-timestamp validation.
+      allow create: if isOwner(uid) &&
+                       isValidCalderScore(request.resource.data);
+
+      // Owner-only update with full schema validation, monotonic PB or cosmetics-only
+      // guard, and 5-second anti-spam cooldown.
+      allow update: if isOwner(uid) &&
+                       isValidCalderScore(request.resource.data) &&
+                       isValidCalderScoreUpdate();
+
+      // Prevent deletion of leaderboard records from clients.
+      allow delete: if false;
+    }
+
+    // =========================================================================
+    // Default Deny All Unmatched Paths
+    // =========================================================================
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
